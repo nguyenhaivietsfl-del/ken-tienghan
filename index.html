@@ -160,7 +160,7 @@ function updateWho() { $('#who').innerHTML = student && S ? esc(student.name) + 
 function renderLogin() {
   var st = student || {};
   app.innerHTML = '<div class="card hero" style="max-width:560px;margin:3vh auto"><h1>🇰🇷 <span class="ko">매일 한국어</span></h1><p style="margin:-2px 0 6px;font-weight:800;color:var(--red)">Mỗi ngày 15 từ – nhớ lâu nhờ ôn lặp lại ngắt quãng</p>' +
-    '<p class="muted small">Gần 6.000 từ vựng chuẩn theo cấp độ TOPIK (Sơ cấp – Trung cấp – Cao cấp) của Viện Quốc ngữ Hàn Quốc, có nghĩa tiếng Việt, phát âm, câu ví dụ và 7 dạng bài luyện mỗi ngày.</p>' +
+    '<p class="muted small">Gần 6.000 từ vựng chuẩn theo cấp độ TOPIK (Sơ cấp – Trung cấp – Cao cấp) của Viện Quốc ngữ Hàn Quốc, có nghĩa tiếng Việt, phát âm, câu ví dụ và 9–10 dạng bài mỗi ngày (có viết tay bằng ngón tay).</p>' +
     '<form id="lf"><label class="f">Họ và tên</label><input class="in" name="name" required value="' + esc(st.name || '') + '">' +
     '<label class="f">Mã học viên (hoặc số điện thoại)</label><input class="in" name="sid" required value="' + esc(st.sid || '') + '">' +
     '<label class="f">Trường / Trung tâm</label><input class="in" name="school" required list="kenSch" value="' + esc(st.school || '') + '"><datalist id="kenSch">' + CONFIG.SCHOOLS.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>' +
@@ -267,9 +267,9 @@ function startUnit(u) {
   var ws = u.w.map(function (i) { return WBY[i]; }).filter(Boolean);
   var steps = [{ k: 'learn', n: 'Học từ mới' }, { k: 'mcq', n: 'Chọn nghĩa đúng' }];
   steps.push(canSpeak() ? { k: 'listen', n: 'Nghe và chọn từ' } : { k: 'rev', n: 'Chọn từ tiếng Hàn' });
-  steps.push({ k: 'match', n: 'Ghép cặp Hàn – Việt' }, { k: 'rev', n: 'Chọn từ tiếng Hàn' });
+  steps.push({ k: 'match', n: 'Ghép cặp Hàn – Việt' }, { k: 'tf', n: 'Đúng hay sai?' }, { k: 'scr', n: 'Sắp xếp chữ thành từ' }, { k: 'write', n: 'Viết tay bằng ngón tay' });
   if (ws.filter(surfaceIn).length >= 4) steps.push({ k: 'fill', n: 'Điền từ vào câu' });
-  steps.push({ k: 'type', n: 'Gõ chữ Hangeul' });
+  steps.push({ k: 'rev', n: 'Chọn từ tiếng Hàn' }, { k: 'type', n: canSpeak() ? 'Nghe – gõ Hangeul' : 'Gõ chữ Hangeul' });
   SES = { u: u, ws: ws, steps: steps, si: 0, scores: {}, wrong: [], first: {}, t0: Date.now() };
   runStep();
 }
@@ -288,7 +288,7 @@ function runStep() {
   window.scrollTo(0, 0);
   if (SES.si >= SES.steps.length) return finish();
   var st = SES.steps[SES.si];
-  ({ learn: stLearn, mcq: function () { stQuiz('mcq'); }, listen: function () { stQuiz('listen'); }, rev: function () { stQuiz('rev'); }, match: stMatch, fill: stFill, type: stType, mix: function () { stQuiz('mix'); } })[st.k]();
+  ({ learn: stLearn, mcq: function () { stQuiz('mcq'); }, listen: function () { stQuiz('listen'); }, rev: function () { stQuiz('rev'); }, match: stMatch, tf: stTF, scr: stScramble, write: stWrite, fill: stFill, type: stType, mix: function () { stQuiz('mix'); } })[st.k]();
 }
 function nextStep(sc) { if (sc != null) SES.scores[SES.si] = sc; SES.si++; runStep(); }
 function answer(w, ok) {
@@ -327,7 +327,7 @@ function distract(w, n, field) {
   return out;
 }
 function stQuiz(mode) {
-  var list = shuffle(SES.ws), qi = 0, ok = 0;
+  var list = shuffle(SES.ws).slice(0, mode === 'rev' && SES.u ? 10 : 99), qi = 0, ok = 0;
   function draw() {
     if (qi >= list.length) return nextStep(Math.round(ok / list.length * 100));
     var w = list[qi], m = mode === 'mix' ? ['mcq', 'rev', canSpeak() ? 'listen' : 'mcq'][qi % 3] : mode;
@@ -396,6 +396,123 @@ function stFill() {
   }
   draw();
 }
+/* --- Đúng hay Sai nhanh --- */
+function stTF() {
+  var list = shuffle(SES.ws).slice(0, 10), qi = 0, ok = 0;
+  function draw() {
+    if (qi >= list.length) return nextStep(Math.round(ok / list.length * 100));
+    var w = list[qi], truth = Math.random() < .5, shown = truth ? w : (distract(w, 1, 'vi')[0] || w);
+    if (shown === w) truth = true;
+    app.innerHTML = '<div class="card">' + sesHead() + '<div class="q"><div class="bigko ko">' + esc(w.w) + '</div><button class="spk sm" data-say="' + esc(w.w) + '">🔊</button><div style="font-size:15px;margin:14px 0 4px" class="muted">có nghĩa là</div><div style="font-size:24px">“' + esc(shown.vi) + '”</div></div>' +
+      '<div class="row"><button class="btn big tfb" data-v="1" style="flex:1;background:var(--ok2);color:var(--ok)">✓ Đúng</button><button class="btn big tfb" data-v="0" style="flex:1;background:var(--red2);color:var(--bad)">✗ Sai</button></div><div class="fb" id="fb"></div><button class="btn pri big" id="nx" style="margin-top:12px;display:none">Tiếp tục</button><p class="small muted" style="text-align:right">' + (qi + 1) + '/' + list.length + '</p></div>';
+    bindQuit(); bindSpk(app);
+    $$('.tfb').forEach(function (b) {
+      b.onclick = function () {
+        var good = (b.dataset.v === '1') === truth; answer(w, good); if (good) ok++;
+        $$('.tfb').forEach(function (x) { x.disabled = true; });
+        var fb = $('#fb'); fb.className = 'fb ' + (good ? 'ok' : 'bad'); fb.innerHTML = (good ? '✅ Chính xác! ' : '❌ Chưa đúng. ') + '<b class="ko">' + esc(w.w) + '</b> = ' + esc(w.vi); speak(w.w);
+        $('#nx').style.display = 'block'; $('#nx').onclick = function () { qi++; draw(); };
+      };
+    });
+  }
+  draw();
+}
+/* --- Sắp xếp âm tiết / chữ cái --- */
+function stScramble() {
+  var list = shuffle(SES.ws).slice(0, 8), qi = 0, ok = 0;
+  function draw() {
+    if (qi >= list.length) return nextStep(Math.round(ok / list.length * 100));
+    var w = list[qi], target = w.w.replace(/\d+$/, '').replace(/\s+/g, ''), syl = target.length > 1, parts = syl ? target.split('') : decompose(target);
+    var decoy = [];
+    if (syl) { var o = distract(w, 2, 'w'); o.forEach(function (x) { var c = x.w.replace(/\d+$/, ''); var ch = c[Math.floor(Math.random() * c.length)]; if (ch && /[가-힣]/.test(ch) && parts.indexOf(ch) < 0 && decoy.length < 1) decoy.push(ch); }); }
+    else { var pool = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅏㅓㅗㅜㅡㅣ'.split('').filter(function (c) { return parts.indexOf(c) < 0; }); decoy = pick(pool, 2); }
+    var tiles = shuffle(parts.concat(decoy).map(function (c, i) { return { c: c, id: i }; })), built = [];
+    function render() {
+      app.innerHTML = '<div class="card">' + sesHead() + '<div class="q"><div style="font-size:23px">' + esc(w.vi) + '</div><div class="small muted" style="margin-top:4px">' + (syl ? 'Sắp xếp các âm tiết thành từ đúng' : 'Ghép các chữ cái thành âm tiết đúng') + ' (có ' + decoy.length + ' mảnh thừa)' + (canSpeak() ? ' · <a href="#" id="pl">🔊 nghe</a>' : '') + '</div></div>' +
+        '<div class="typebox ko" style="min-height:64px;border:2px dashed var(--line);border-radius:14px">' + (built.length ? esc(syl ? built.map(function (t) { return t.c; }).join('') : compose(built.map(function (t) { return t.c; }))) : '<span class="muted" style="font-size:16px">chạm các mảnh bên dưới</span>') + '</div>' +
+        '<div class="row" style="justify-content:center;margin:12px 0">' + tiles.map(function (t) { var used = built.indexOf(t) > -1; return '<button class="btn ko tile" data-id="' + t.id + '" style="font-size:24px;min-width:56px;' + (used ? 'opacity:.25' : 'background:#fff;border:2px solid var(--blue)') + '"' + (used ? ' disabled' : '') + '>' + esc(t.c) + '</button>'; }).join('') + '</div>' +
+        '<div class="row"><button class="btn ghost" id="undo">⌫ Xóa</button><button class="btn pri" id="chk" style="flex:1">Kiểm tra</button></div><div class="fb" id="fb"></div><button class="btn pri big" id="nx" style="margin-top:12px;display:none">Tiếp tục</button></div>';
+      bindQuit();
+      if ($('#pl')) $('#pl').onclick = function (e) { e.preventDefault(); speak(w.w); };
+      $$('.tile').forEach(function (b) { b.onclick = function () { var t = tiles.filter(function (x) { return x.id === +b.dataset.id; })[0]; built.push(t); render(); }; });
+      $('#undo').onclick = function () { built.pop(); render(); };
+      $('#chk').onclick = function () {
+        var got = syl ? built.map(function (t) { return t.c; }).join('') : compose(built.map(function (t) { return t.c; }));
+        var good = got === target; answer(w, good); if (good) ok++;
+        $('#chk').style.display = 'none'; $('#undo').style.display = 'none'; $$('.tile').forEach(function (x) { x.disabled = true; });
+        var fb = $('#fb'); fb.className = 'fb ' + (good ? 'ok' : 'bad'); fb.innerHTML = (good ? '✅ Chính xác! ' : '❌ Đáp án: ') + '<b class="ko" style="font-size:20px">' + esc(target) + '</b> [' + esc(w.r || '') + ']'; speak(w.w);
+        $('#nx').style.display = 'block'; $('#nx').onclick = function () { qi++; draw(); };
+      };
+    }
+    render();
+  }
+  draw();
+}
+/* --- Viết tay bằng ngón tay / bút (iPhone, iPad, máy cảm ứng) --- */
+var KFONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+function stWrite() {
+  var cand = SES.ws.filter(function (w) { var t = w.w.replace(/\d+$/, ''); return t.length <= 4 && !/\s/.test(t); });
+  var list = shuffle(cand.length >= 4 ? cand : SES.ws).slice(0, 5), qi = 0, total = 0, phase = 0, tries = 0;
+  function draw() {
+    if (qi >= list.length) return nextStep(Math.round(total / list.length));
+    var w = list[qi], target = w.w.replace(/\d+$/, ''), trace = phase === 0;
+    app.innerHTML = '<div class="card">' + sesHead() + '<div class="q" style="margin-bottom:8px"><div style="font-size:21px">' + esc(w.vi) + ' <button class="spk sm" data-say="' + esc(w.w) + '">🔊</button></div><div class="small muted" style="margin-top:4px">' +
+      (trace ? '✍️ Bước 1/2 – Dùng ngón tay (hoặc bút) <b>tô theo</b> chữ mờ: <b class="ko">' + esc(target) + '</b>' : '🧠 Bước 2/2 – Bây giờ <b>tự viết lại</b> từ này mà không nhìn mẫu (viết vào các ô)') + '</div></div>' +
+      '<div id="pad" style="position:relative;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:#fffdf7"><canvas id="cvG" style="position:absolute;inset:0"></canvas><canvas id="cvI" style="position:relative;display:block;touch-action:none"></canvas></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn ghost" id="clr">🧽 Xóa</button>' + (trace ? '' : '<button class="btn ghost" id="peek">👀 Xem mẫu</button>') + '<button class="btn pri" id="chk" style="flex:1">Kiểm tra</button></div><div class="fb" id="fb"></div><button class="btn pri big" id="nx" style="margin-top:12px;display:none">Tiếp tục</button><p class="small muted" style="text-align:right">Từ ' + (qi + 1) + '/' + list.length + '</p></div>';
+    bindQuit(); bindSpk(app);
+    var pad = $('#pad'), cg = $('#cvG'), ci = $('#cvI'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var Wd = pad.clientWidth, n = target.length, fs = Math.min(Wd / (n + .35), 230), Hd = Math.round(fs * 1.45);
+    [cg, ci].forEach(function (c) { c.width = Wd * dpr; c.height = Hd * dpr; c.style.width = Wd + 'px'; c.style.height = Hd + 'px'; });
+    pad.style.height = Hd + 'px';
+    var g = cg.getContext('2d'), x = ci.getContext('2d'); g.scale(dpr, dpr); x.scale(dpr, dpr);
+    var lw = Math.max(6, fs * .085), strokes = [], cur = null;
+    function glyph(ctx, color) { ctx.font = '700 ' + fs + 'px ' + KFONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(target, Wd / 2, Hd / 2 + fs * .04); }
+    function guide(show) {
+      g.clearRect(0, 0, Wd, Hd);
+      var bw = fs * 1.02, x0 = Wd / 2 - bw * n / 2; g.strokeStyle = '#eadfca'; g.lineWidth = 1; g.setLineDash([5, 5]);
+      for (var k = 0; k < n; k++) { g.strokeRect(x0 + k * bw + 2, Hd / 2 - bw / 2, bw - 4, bw); g.beginPath(); g.moveTo(x0 + k * bw + bw / 2, Hd / 2 - bw / 2); g.lineTo(x0 + k * bw + bw / 2, Hd / 2 + bw / 2); g.moveTo(x0 + k * bw + 2, Hd / 2); g.lineTo(x0 + (k + 1) * bw - 2, Hd / 2); g.stroke(); }
+      g.setLineDash([]);
+      if (show) glyph(g, show);
+    }
+    guide(trace ? 'rgba(31,78,156,.18)' : null);
+    function redraw() { x.clearRect(0, 0, Wd, Hd); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#1b2440'; x.lineWidth = lw; strokes.forEach(function (s) { x.beginPath(); s.forEach(function (p, k) { k ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); }); if (s.length === 1) x.lineTo(s[0][0] + .1, s[0][1]); x.stroke(); }); }
+    function pos(e) { var r = ci.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+    var locked = false;
+    ci.addEventListener('pointerdown', function (e) { if (locked) return; e.preventDefault(); ci.setPointerCapture(e.pointerId); cur = [pos(e)]; strokes.push(cur); redraw(); });
+    ci.addEventListener('pointermove', function (e) { if (!cur || locked) return; e.preventDefault(); cur.push(pos(e)); redraw(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { ci.addEventListener(ev, function () { cur = null; }); });
+    ci.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+    $('#clr').onclick = function () { strokes = []; redraw(); };
+    if ($('#peek')) $('#peek').onclick = function () { guide('rgba(200,50,60,.22)'); setTimeout(function () { guide(null); }, 1200); tries++; };
+    function score() {
+      var S2 = 120, sc = S2 / Wd, h2 = Math.round(Hd * sc);
+      function mk() { var c = document.createElement('canvas'); c.width = S2; c.height = h2; var t = c.getContext('2d'); t.scale(sc, sc); return t; }
+      var A = mk(); glyph(A, '#000');
+      var B = mk(); B.lineCap = 'round'; B.lineJoin = 'round'; B.strokeStyle = '#000'; B.lineWidth = lw * 2.6; strokes.forEach(function (s) { B.beginPath(); s.forEach(function (p, k) { k ? B.lineTo(p[0], p[1]) : B.moveTo(p[0], p[1]); }); if (s.length === 1) B.lineTo(s[0][0] + .1, s[0][1]); B.stroke(); });
+      var Cg = mk(); glyph(Cg, '#000'); Cg.strokeStyle = '#000'; Cg.lineWidth = fs * (trace ? .16 : .3); Cg.font = '700 ' + fs + 'px ' + KFONT; Cg.strokeText(target, Wd / 2, Hd / 2 + fs * .04);
+      var D = mk(); D.lineCap = 'round'; D.lineJoin = 'round'; D.strokeStyle = '#000'; D.lineWidth = lw; strokes.forEach(function (s) { D.beginPath(); s.forEach(function (p, k) { k ? D.lineTo(p[0], p[1]) : D.moveTo(p[0], p[1]); }); if (s.length === 1) D.lineTo(s[0][0] + .1, s[0][1]); D.stroke(); });
+      var a = A.getImageData(0, 0, S2, h2).data, b = B.getImageData(0, 0, S2, h2).data, c = Cg.getImageData(0, 0, S2, h2).data, d = D.getImageData(0, 0, S2, h2).data;
+      var gl = 0, cov = 0, ink = 0, on = 0;
+      for (var i = 3; i < a.length; i += 4) { if (a[i] > 100) { gl++; if (b[i] > 60) cov++; } if (d[i] > 60) { ink++; if (c[i] > 40) on++; } }
+      return { cov: gl ? cov / gl : 0, prec: ink ? on / ink : 0, ink: ink };
+    }
+    $('#chk').onclick = function () {
+      if (!strokes.length) return toast('Hãy viết vào khung trước nhé!');
+      var r = score(), need = trace ? [.6, .7] : [.45, .5], good = r.cov >= need[0] && r.prec >= need[1];
+      var pts = Math.min(100, Math.round(100 * Math.sqrt(Math.min(1, r.cov / .85) * Math.min(1, r.prec / .9))));
+      var fb = $('#fb');
+      if (!good && tries < 1) { tries++; fb.className = 'fb bad'; fb.innerHTML = 'Chưa giống lắm (khớp ' + pts + '%). ' + (r.cov < need[0] ? 'Còn thiếu nét, ' : '') + (r.prec < need[1] ? 'có nét lệch ra ngoài, ' : '') + 'xóa và viết lại một lần nữa nhé!'; return; }
+      locked = true; guide('rgba(21,128,61,.28)');
+      fb.className = 'fb ' + (good ? 'ok' : 'bad'); fb.innerHTML = (good ? '✅ Đẹp lắm! ' : '❌ Chưa đạt. ') + 'Mức khớp với chữ mẫu: <b>' + pts + '%</b> · <b class="ko">' + esc(target) + '</b> [' + esc(w.r || '') + ']';
+      speak(w.w); $('#chk').style.display = 'none'; $('#clr').style.display = 'none'; if ($('#peek')) $('#peek').style.display = 'none';
+      if (!trace) { answer(w, good); }
+      total += (good ? pts : Math.min(pts, 49)) / 2;
+      $('#nx').style.display = 'block'; $('#nx').onclick = function () { tries = 0; if (trace) phase = 1; else { phase = 0; qi++; } draw(); };
+    };
+  }
+  (document.fonts && document.fonts.load ? document.fonts.load('700 40px "Noto Sans KR"', '한') : Promise.resolve()).then(draw, draw);
+}
 /* --- 7. Gõ Hangeul (bàn phím 2 hàng 두벌식) --- */
 var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
 var VC = { 'ㅗㅏ': 'ㅘ', 'ㅗㅐ': 'ㅙ', 'ㅗㅣ': 'ㅚ', 'ㅜㅓ': 'ㅝ', 'ㅜㅔ': 'ㅞ', 'ㅜㅣ': 'ㅟ', 'ㅡㅣ': 'ㅢ' }, CC = { 'ㄱㅅ': 'ㄳ', 'ㄴㅈ': 'ㄵ', 'ㄴㅎ': 'ㄶ', 'ㄹㄱ': 'ㄺ', 'ㄹㅁ': 'ㄻ', 'ㄹㅂ': 'ㄼ', 'ㄹㅅ': 'ㄽ', 'ㄹㅌ': 'ㄾ', 'ㄹㅍ': 'ㄿ', 'ㄹㅎ': 'ㅀ', 'ㅂㅅ': 'ㅄ' };
@@ -435,7 +552,8 @@ function stType() {
   function draw() {
     if (qi >= list.length) return nextStep(Math.round(ok / list.length * 100));
     var w = list[qi], target = w.w.replace(/\d+$/, ''), tries = 0;
-    app.innerHTML = '<div class="card">' + sesHead() + '<div class="q"><div style="font-size:23px">' + esc(w.vi) + '</div><div class="small muted" style="margin-top:4px">' + (CONFIG.POS[w.p] || '') + ' · ' + target.length + ' âm tiết · <a href="#" id="hint">gợi ý</a>' + (canSpeak() ? ' · <a href="#" id="pl">🔊 nghe</a>' : '') + '</div></div>' +
+    var dict = canSpeak() && qi % 2 === 1;
+    app.innerHTML = '<div class="card">' + sesHead() + '<div class="q"><div style="font-size:23px">' + (dict ? '🎧 Nghe và gõ lại từ bạn nghe được' : esc(w.vi)) + '</div><div class="small muted" style="margin-top:4px">' + (CONFIG.POS[w.p] || '') + ' · ' + target.length + ' âm tiết · <a href="#" id="hint">gợi ý</a>' + (canSpeak() ? ' · <a href="#" id="pl">🔊 nghe</a>' : '') + '</div></div>' +
       '<input class="in typebox" id="ty" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Gõ tiếng Hàn…"><div class="kb" id="kb"></div>' +
       '<div class="row" style="margin-top:10px"><button class="btn ghost" id="skip">Bỏ qua</button><button class="btn pri" id="chk" style="flex:1">Kiểm tra</button></div><div class="fb" id="fb"></div><button class="btn pri big" id="nx" style="margin-top:12px;display:none">Tiếp tục</button></div>';
     bindQuit();
@@ -454,11 +572,12 @@ function stType() {
     }
     kb();
     if ($('#pl')) $('#pl').onclick = function (e) { e.preventDefault(); speak(w.w); };
+    if (dict) setTimeout(function () { speak(w.w); }, 300);
     $('#hint').onclick = function (e) { e.preventDefault(); toast('Bắt đầu bằng: ' + target[0] + ' · phiên âm: ' + (w.r || '')); };
     function done(good) {
       answer(w, good); if (good) ok++;
       ty.disabled = true; $('#chk').style.display = 'none'; $('#skip').style.display = 'none'; $('#kb').style.display = 'none';
-      var fb = $('#fb'); fb.className = 'fb ' + (good ? 'ok' : 'bad'); fb.innerHTML = (good ? '✅ Chính xác! ' : '❌ Đáp án: ') + '<b class="ko" style="font-size:20px">' + esc(target) + '</b> [' + esc(w.r || '') + ']';
+      var fb = $('#fb'); fb.className = 'fb ' + (good ? 'ok' : 'bad'); fb.innerHTML = (good ? '✅ Chính xác! ' : '❌ Đáp án: ') + '<b class="ko" style="font-size:20px">' + esc(target) + '</b> [' + esc(w.r || '') + '] = ' + esc(w.vi);
       speak(w.w); $('#nx').style.display = 'block'; $('#nx').onclick = function () { qi++; draw(); };
     }
     $('#chk').onclick = function () {
