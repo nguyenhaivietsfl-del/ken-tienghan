@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
 <title>매일 한국어 · Từ vựng tiếng Hàn mỗi ngày</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,13 +106,35 @@ function pick(a, n) { return shuffle(a).slice(0, n); }
 function toast(t) { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:60px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;z-index:9999;font-size:14px;max-width:90vw'; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
 var app = $('#app');
 /* ===================== PHÁT ÂM ===================== */
-var KOV = null;
+var KOV = null, IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function loadVoice() { try { var vs = speechSynthesis.getVoices(); KOV = vs.filter(function (v) { return /^ko/i.test(v.lang); }).sort(function (a, b) { return (/google|yuna|heami|sunhi/i.test(b.name) ? 1 : 0) - (/google|yuna|heami|sunhi/i.test(a.name) ? 1 : 0); })[0] || null; } catch (e) {} }
-if (window.speechSynthesis) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
-function canSpeak() { return !!(window.speechSynthesis && KOV); }
-function speak(t, slow) {
+if (window.speechSynthesis) { loadVoice(); try { speechSynthesis.addEventListener('voiceschanged', loadVoice); } catch (e) { speechSynthesis.onvoiceschanged = loadVoice; } setTimeout(loadVoice, 500); setTimeout(loadVoice, 2000); }
+/* Phát âm: ưu tiên file âm thanh trực tuyến (chạy cả trên iPhone/iPad kể cả khi gạt im lặng), dự phòng bằng giọng đọc của máy */
+var AUD = new Audio(), audFail = 0, audOK = false;
+AUD.preload = 'auto'; AUD.setAttribute('playsinline', '');
+function ttsUrl(t, slow) { return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&ttsspeed=' + (slow ? '0.35' : '1') + '&q=' + encodeURIComponent(String(t).replace(/\d+$/, '').slice(0, 180)); }
+function unlockAudio() {
+  if (audOK) return; audOK = true;
+  if (/translate_tts/.test(AUD.src)) return;
+  try { AUD.src = 'data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjI5LjEwMAAAAAAAAAAAAAAA//tQxAADB8AhSmxhIIEVCSiJrDCQBTcu3UrAIwUdkRgQbFAZC1CQEwTJ9mjRvBA4UOLD8nKVOWfh+UlK3z/177OXrfOdKl7pyn3Xf//WreyTRUoAWgBgkOAGbZHBgG1OF6zM82DWbZaUmMBptgQhGjsyYqc9ae9XFz280948NMBWInljyzsNRFLPWdnZGWrddDsjK1unuSrVN9jJsK8KuQtQCtMBjCEtImISdNKJOopIpBFpNSMbIHCSRpRR5iakjTiyzLhchUUBwCgyKiweBv/7UsQbg8isVNoMPMjAAAA0gAAABEVFGmgqK////9bP/6XCykxBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'; var p = AUD.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  try { if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}
+}
+['touchstart', 'pointerdown', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlockAudio, { capture: true, passive: true }); });
+function canSpeak() { return audFail < 3 || !!(window.speechSynthesis && (KOV || IOS)); }
+function synth(t, slow) {
   if (!window.speechSynthesis) return;
-  try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; if (KOV) u.voice = KOV; u.rate = slow ? .6 : .85; speechSynthesis.speak(u); } catch (e) {}
+  try { loadVoice(); speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; if (KOV) u.voice = KOV; u.rate = slow ? .6 : .85; speechSynthesis.speak(u); } catch (e) {}
+}
+function speak(t, slow) {
+  t = String(t || '').replace(/\d+$/, ''); if (!t) return;
+  if (audFail >= 3) return synth(t, slow);
+  try {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    AUD.pause(); AUD.onerror = function () { audFail++; synth(t, slow); };
+    AUD.onplaying = function () { audFail = 0; };
+    AUD.src = ttsUrl(t, slow); AUD.playbackRate = 1;
+    var p = AUD.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === 'NotAllowedError') return; audFail++; synth(t, slow); });
+  } catch (e) { synth(t, slow); }
 }
 /* ===================== DỮ LIỆU HỌC ===================== */
 var PATH = { A: [], B: [], C: [] }, TOPU = {}, UBY = {};
@@ -186,7 +209,7 @@ function renderHome() {
   var h = '<div class="card hero"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>안녕하세요, ' + esc(student.name.split(' ').slice(-1)[0]) + '! 👋</h1><div class="muted small">' + rank(S.data.xp || 0) + ' · đã học <b>' + nl + '</b> / ' + W.length + ' từ</div></div></div>' +
     '<div class="stats"><div class="stat"><b>🔥 ' + streak() + '</b><span>ngày liên tiếp</span></div><div class="stat"><b>' + (day().nw || 0) + '</b><span>từ mới hôm nay</span></div><div class="stat"><b>' + due + '</b><span>từ cần ôn</span></div></div>' + weekStrip() +
     '<div class="row" style="margin-top:12px">' + (np ? '<button class="btn pri" id="goNext" style="flex:1">▶ Học tiếp: ' + esc(uTitle(np)) + '</button>' : '') + (due ? '<button class="btn red" id="goRev" style="flex:1">🔁 Ôn ' + Math.min(due, 30) + ' từ đến hạn</button>' : '') + '</div>' +
-    (canSpeak() ? '' : '<div class="note">🔈 Máy này chưa có giọng đọc tiếng Hàn nên chưa nghe được phát âm. Trên điện thoại Android: Cài đặt → Ngôn ngữ → Chuyển văn bản thành giọng nói → tải gói tiếng Hàn; iPhone: Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Hàn.</div>') + '</div>';
+    (IOS ? '<div class="note">🔈 Không nghe được tiếng? Kiểm tra: tăng âm lượng, tắt chế độ im lặng (gạt nút bên hông iPhone) và có kết nối mạng.</div>' : '') + '</div>';
   h += '<div class="tabs">' + [['path', '🗺️ Lộ trình TOPIK'], ['topic', '🗂️ Theo chủ đề'], ['rev', '🔁 Ôn tập'], ['dict', '📖 Sổ từ'], ['wrong', '❗ Từ hay sai']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (view.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tabBody"></div>';
   app.innerHTML = h;
   $$('.tabs button').forEach(function (b) { b.onclick = function () { view.tab = b.dataset.tab; view.topic = 0; renderHome(); }; });
