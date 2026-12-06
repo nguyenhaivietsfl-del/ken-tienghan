@@ -83,6 +83,7 @@ footer{text-align:center;font-size:12.5px;line-height:1.6;color:#7a6a55;padding:
 <main id="app"><div class="card">Đang tải dữ liệu…</div></main>
 <footer>Thiết kế và xây dựng: <b>ThS. Nguyễn Hải Việt</b> (Trường Ngoại ngữ – Đại học Thái Nguyên)<br>Danh sách từ và cấp độ: 국립국어원 「한국어 학습용 어휘 목록」 (Viện Quốc ngữ Quốc gia Hàn Quốc, 2003) – giấy phép công cộng KOGL loại 1. Nghĩa tiếng Việt và câu ví dụ: KEN biên soạn.</footer>
 <script src="data/words.js"></script>
+<script src="hangul.js?v=1"></script>
 <script>
 /* ===================== CẤU HÌNH ===================== */
 var CONFIG = { PER: 15, SRS: [1, 2, 4, 7, 15, 30, 60], SCHOOLS: ['Ngoại Ngữ – ĐHTN', 'KEN CLASSES', 'VÕ NGUYÊN GIÁP', 'THPT TỨC TRANH', 'Lớp luyện tập'],
@@ -205,17 +206,18 @@ function renderHome() {
   if (!student) return renderLogin();
   if (!S) loadState();
   SES = null; updateWho(); window.scrollTo(0, 0);
+  if (!view._i) { view._i = 1; if (!Object.keys(S.data.units || {}).length && !Object.keys(S.data.srs || {}).length) view.tab = 'hg'; }
   var nl = Object.keys(S.data.srs).length, due = dueList().length, np = nextPath(view.lv);
   var h = '<div class="card hero"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h1>안녕하세요, ' + esc(student.name.split(' ').slice(-1)[0]) + '! 👋</h1><div class="muted small">' + rank(S.data.xp || 0) + ' · đã học <b>' + nl + '</b> / ' + W.length + ' từ</div></div></div>' +
     '<div class="stats"><div class="stat"><b>🔥 ' + streak() + '</b><span>ngày liên tiếp</span></div><div class="stat"><b>' + (day().nw || 0) + '</b><span>từ mới hôm nay</span></div><div class="stat"><b>' + due + '</b><span>từ cần ôn</span></div></div>' + weekStrip() +
     '<div class="row" style="margin-top:12px">' + (np ? '<button class="btn pri" id="goNext" style="flex:1">▶ Học tiếp: ' + esc(uTitle(np)) + '</button>' : '') + (due ? '<button class="btn red" id="goRev" style="flex:1">🔁 Ôn ' + Math.min(due, 30) + ' từ đến hạn</button>' : '') + '</div>' +
     (IOS ? '<div class="note">🔈 Không nghe được tiếng? Kiểm tra: tăng âm lượng, tắt chế độ im lặng (gạt nút bên hông iPhone) và có kết nối mạng.</div>' : '') + '</div>';
-  h += '<div class="tabs">' + [['path', '🗺️ Lộ trình TOPIK'], ['topic', '🗂️ Theo chủ đề'], ['rev', '🔁 Ôn tập'], ['dict', '📖 Sổ từ'], ['wrong', '❗ Từ hay sai']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (view.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tabBody"></div>';
+  h += '<div class="tabs">' + [['hg', '🔤 Bảng chữ cái'], ['path', '🗺️ Lộ trình TOPIK'], ['topic', '🗂️ Theo chủ đề'], ['rev', '🔁 Ôn tập'], ['dict', '📖 Sổ từ'], ['wrong', '❗ Từ hay sai']].map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (view.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><div id="tabBody"></div>';
   app.innerHTML = h;
   $$('.tabs button').forEach(function (b) { b.onclick = function () { view.tab = b.dataset.tab; view.topic = 0; renderHome(); }; });
   if ($('#goNext')) $('#goNext').onclick = function () { startUnit(np); };
   if ($('#goRev')) $('#goRev').onclick = startReview;
-  ({ path: tabPath, topic: tabTopic, rev: tabRev, dict: tabDict, wrong: tabWrong })[view.tab]($('#tabBody'));
+  ({ hg: window.tabHangul, path: tabPath, topic: tabTopic, rev: tabRev, dict: tabDict, wrong: tabWrong })[view.tab]($('#tabBody'));
 }
 function stars(sc) { return sc >= 90 ? 3 : sc >= 70 ? 2 : sc >= 50 ? 1 : 0; }
 function dayGrid(list) {
@@ -311,6 +313,7 @@ function runStep() {
   window.scrollTo(0, 0);
   if (SES.si >= SES.steps.length) return finish();
   var st = SES.steps[SES.si];
+  var HS = window.HG_STEPS || {}; if (HS[st.k]) return HS[st.k]();
   ({ learn: stLearn, mcq: function () { stQuiz('mcq'); }, listen: function () { stQuiz('listen'); }, rev: function () { stQuiz('rev'); }, match: stMatch, tf: stTF, scr: stScramble, write: stWrite, fill: stFill, type: stType, mix: function () { stQuiz('mix'); } })[st.k]();
 }
 function nextStep(sc) { if (sc != null) SES.scores[SES.si] = sc; SES.si++; runStep(); }
@@ -318,6 +321,7 @@ function answer(w, ok) {
   if (SES.first[w.i] == null) SES.first[w.i] = ok; else if (!ok) SES.first[w.i] = false;
   var d = day(); d.q++; if (ok) { d.ok++; addXP(5); }
   if (!ok && SES.wrong.indexOf(w.w + ' – ' + w.vi) < 0) SES.wrong.push(w.w + ' – ' + w.vi);
+  if (SES.hg) return;
   if (SES.rev || !SES.u) srsUpdate(w.i, ok);
 }
 /* --- 1. Thẻ học --- */
@@ -475,7 +479,7 @@ function stScramble() {
 var KFONT = "'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
 function stWrite() {
   var cand = SES.ws.filter(function (w) { var t = w.w.replace(/\d+$/, ''); return t.length <= 4 && !/\s/.test(t); });
-  var list = shuffle(cand.length >= 4 ? cand : SES.ws).slice(0, 5), qi = 0, total = 0, phase = 0, tries = 0;
+  var list = SES.wkeep ? SES.ws.slice(0, SES.wmax || 99) : shuffle(cand.length >= 4 ? cand : SES.ws).slice(0, SES.wmax || 5), qi = 0, total = 0, phase = 0, tries = 0;
   function draw() {
     if (qi >= list.length) return nextStep(Math.round(total / list.length));
     var w = list[qi], target = w.w.replace(/\d+$/, ''), trace = phase === 0;
@@ -617,7 +621,12 @@ function stType() {
 function finish() {
   var vals = Object.keys(SES.scores).map(function (k) { return SES.scores[k]; }), sc = vals.length ? Math.round(vals.reduce(function (a, b) { return a + b; }, 0) / vals.length) : 0;
   var d = day(), mins = Math.max(1, Math.round((Date.now() - SES.t0) / 60000));
-  if (SES.u) {
+  if (SES.hg) {
+    if (SES.hw != null) { S.data.hgw = S.data.hgw || {}; S.data.hgw[SES.hw] = Math.max(S.data.hgw[SES.hw] || 0, sc); }
+    S.data.hg = S.data.hg || {}; var hr = S.data.hg[SES.hg.id] || { n: 0, best: 0 }; hr.n++; hr.best = Math.max(hr.best, sc); hr.last = today(); S.data.hg[SES.hg.id] = hr;
+    d.u++; addXP(30 + Math.round(sc / 3));
+    if (window.KT) KT.ev('lesson', 'Tiếng Hàn · ' + SES.title, sc, { steps: SES.scores, wrong: SES.wrong.slice(0, 30), nWrong: SES.wrong.length });
+  } else if (SES.u) {
     var u = SES.u, rec = S.data.units[u.id] || { n: 0, best: 0 }, fresh = 0;
     SES.ws.forEach(function (w) { if (!S.data.srs[w.i]) fresh++; srsUpdate(w.i, SES.first[w.i] !== false); });
     rec.n++; rec.best = Math.max(rec.best, sc); rec.last = today(); S.data.units[u.id] = rec;
@@ -632,8 +641,10 @@ function finish() {
   app.innerHTML = '<div class="card result"><div class="stars">' + '★★★'.slice(0, st) + '<span style="color:#ddd">' + '★★★'.slice(0, 3 - st) + '</span></div><div class="score">' + sc + '%</div><h2>' + (sc >= 90 ? '최고예요! Xuất sắc!' : sc >= 70 ? '잘했어요! Làm tốt lắm!' : sc >= 50 ? '좋아요! Cố thêm chút nữa!' : '괜찮아요! Học lại sẽ nhớ hơn!') + '</h2>' +
     '<p class="muted">' + esc(SES.u ? uTitle(SES.u) : SES.title) + ' · ' + mins + ' phút</p>' +
     (SES.wrong.length ? '<div class="note" style="text-align:left"><b>Từ cần chú ý:</b><br><span class="ko">' + SES.wrong.slice(0, 15).map(esc).join('<br>') + '</span></div>' : '') +
-    '<div class="row" style="margin-top:12px">' + (SES.u ? '<button class="btn ghost" id="again" style="flex:1">Học lại ngày này</button>' : '') + (nx ? '<button class="btn pri" id="nxu" style="flex:1">Ngày tiếp theo ›</button>' : '') + '</div><button class="btn big" id="home" style="margin-top:8px">Về trang chính</button></div>';
-  var u0 = SES.u; SES = null;
+    '<div class="row" style="margin-top:12px">' + (SES.u ? '<button class="btn ghost" id="again" style="flex:1">Học lại ngày này</button>' : '') + (SES.hg ? '<button class="btn ghost" id="hagain" style="flex:1">Học lại bài này</button>' + (SES.hk >= 0 && SES.hk < HG_LES.length - 1 ? '<button class="btn pri" id="hnext" style="flex:1">Bài tiếp theo ›</button>' : '') : '') + (nx ? '<button class="btn pri" id="nxu" style="flex:1">Ngày tiếp theo ›</button>' : '') + '</div><button class="btn big" id="home" style="margin-top:8px">Về trang chính</button></div>';
+  var u0 = SES.u, hk0 = SES.hg ? SES.hk : -1, isW = SES.hw != null; SES = null;
+  if ($('#hagain')) $('#hagain').onclick = function () { if (hk0 >= 0) startHangul(hk0); else showWrite(); };
+  if ($('#hnext')) $('#hnext').onclick = function () { startHangul(hk0 + 1); };
   if ($('#again')) $('#again').onclick = function () { startUnit(u0); };
   if ($('#nxu')) $('#nxu').onclick = function () { startUnit(nx); };
   $('#home').onclick = renderHome;
