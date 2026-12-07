@@ -157,7 +157,7 @@ var LES = [
   { id: 'H11', t: 'Patchim kép (phụ âm dưới kép)', d: 'ㄳ ㄵ ㄶ ㄺ ㄻ ㄼ ㄾ ㄿ ㅀ ㅄ', type: 'pc', it: PC2, intro: 'Patchim kép chỉ đọc <b>1 phụ âm</b>:<br>• Đọc phụ âm <b>bên trái</b>: ㄳ ㄵ ㄶ ㄼ ㄽ ㄾ ㅀ ㅄ (앉 → 안, 많 → 만, 넓 → 널, 값 → 갑).<br>• Đọc phụ âm <b>bên phải</b>: ㄺ ㄻ ㄿ (읽 → 익, 젊 → 점, 읊 → 읍).<br>• Nếu sau đó là nguyên âm → phụ âm bên phải <b>nối sang</b> (읽어요 → 일거요).' },
   { id: 'H12', t: 'Quy tắc phát âm (1)', d: 'Nối âm · lược ㅎ · bật hơi hóa · ㄹㄹ', type: 'rule', it: RU1, intro: '• <b>Nối âm</b>: patchim + ㅇ → patchim chuyển sang (음악 → 으막).<br>• <b>Lược ㅎ</b>: ㅎ + nguyên âm → câm (좋아요 → 조아요).<br>• <b>Bật hơi hóa</b>: ㄱㄷㅂㅈ + ㅎ (hoặc ㅎ + ㄱㄷㅈ) → ㅋㅌㅍㅊ (축하 → 추카).<br>• <b>ㄹ + ㄹ</b> → “L” nối sang (빨리 → pali).' },
   { id: 'H13', t: 'Quy tắc phát âm (2)', d: 'Mũi hóa · ㄹ hóa · căng hóa · vòm hóa · 의', type: 'rule', it: RU2, intro: '• <b>Mũi hóa</b>: [k]+ㄴ/ㅁ → ㅇ · [t]+ㄴ/ㅁ → ㄴ · [p]+ㄴ/ㅁ → ㅁ (합니다 → 함니다).<br>• <b>ㄹ hóa</b>: ㄴ + ㄹ / ㄹ + ㄴ → ㄹㄹ (신라 → 실라).<br>• <b>Căng hóa</b>: sau [k][t][p] → ㄲㄸㅃㅆㅉ (학교 → 학꾜).<br>• <b>Vòm hóa</b>: ㄷ/ㅌ + 이 → 지/치 (같이 → 가치).<br>• <b>의</b>: đầu từ “ưi” · vị trí sau “i” · nghĩa “của” → “ê”.' },
-  { id: 'H14', t: '🏁 Kiểm tra tổng hợp bảng chữ cái', d: '40 nguyên âm + phụ âm + ghép chữ', type: 'all', it: ALLV.concat(ALLC), intro: 'Bài kiểm tra tổng hợp: nhận diện chữ cái, nghe phân biệt, ghép chữ và đọc từ. Đạt <b>≥ 80%</b> là em đã nắm chắc nền tảng – sẵn sàng sang <b>Lộ trình TOPIK</b>!' }
+  { id: 'H14', t: '🏁 Kiểm tra tổng hợp bảng chữ cái', d: '40 nguyên âm + phụ âm + ghép chữ', type: 'all', it: ALLV.concat(ALLC), intro: 'Bài kiểm tra tổng hợp: nhận diện chữ cái, nghe phân biệt, ghép chữ và đọc từ. Đạt <b>≥ 70%</b> là em đã nắm chắc nền tảng – sẵn sàng sang <b>Lộ trình TOPIK</b>!' }
 ];
 window.HG_LES = LES;
 function known(n) { // phụ âm & nguyên âm đã học đến bài n (chỉ số)
@@ -178,12 +178,12 @@ function wordsFor(n) {
 /* ---- giao diện tab ---- */
 function hrec(id) { S.data.hg = S.data.hg || {}; return S.data.hg[id]; }
 window.tabHangul = function (root) {
-  var done = LES.filter(function (L) { var r = hrec(L.id); return r && r.best >= 80; }).length;
+  var done = LES.filter(function (L) { var r = hrec(L.id); return r && r.best >= 70; }).length;
   var h = '<div class="card"><h2>🔤 Bảng chữ cái Hangeul – nền tảng</h2><p class="muted small">Học kĩ từng nhóm: nguyên âm cơ bản → phụ âm thường → bật hơi → căng → nguyên âm đôi → ghép chữ → patchim → quy tắc phát âm. Mỗi bài: thẻ học có phát âm · nhìn chữ chọn cách đọc · nghe chọn chữ · phân biệt âm gần giống · ghép chữ · tập viết · đọc từ.</p>' +
     '<div class="row"><button class="btn pri" id="hgW">✍️ Luyện viết tay theo nhóm</button><button class="btn" id="hgTab">📋 Bảng chữ cái đầy đủ (chạm để nghe)</button><button class="btn" id="hgGrid">🧩 Bảng ghép phụ âm × nguyên âm</button></div>' +
-    '<p class="small" style="margin-top:10px">Đã đạt ≥80%: <b>' + done + '/' + LES.length + '</b> bài</p><div class="hgg">';
+    '<p class="small" style="margin-top:10px">Đã đạt ≥70%: <b>' + done + '/' + LES.length + '</b> bài</p><div class="hgg">';
   LES.forEach(function (L, k) { var r = hrec(L.id);
-    h += '<button class="hgl' + (r && r.best >= 80 ? ' done' : '') + '" data-h="' + k + '"><span class="small muted">Bài ' + (k + 1) + '</span><b>' + esc(L.t) + '</b><span class="small ko" style="opacity:.8">' + esc(L.d) + '</span><span class="small">' + (r ? (r.best >= 80 ? '✅ ' : '🔁 ') + r.best + '%' : '▶ Chưa học') + '</span></button>'; });
+    h += '<button class="hgl' + (r && r.best >= 70 ? ' done' : '') + '" data-h="' + k + '"><span class="small muted">Bài ' + (k + 1) + '</span><b>' + esc(L.t) + '</b><span class="small ko" style="opacity:.8">' + esc(L.d) + '</span><span class="small">' + (r ? (r.best >= 70 ? '✅ ' : '🔁 ') + r.best + '%' : '▶ Chưa học') + '</span></button>'; });
   root.innerHTML = h + '</div></div>';
   $$('[data-h]', root).forEach(function (b) { b.onclick = function () { startHangul(+b.dataset.h); }; });
   $('#hgTab').onclick = showTable; $('#hgGrid').onclick = showGrid; $('#hgW').onclick = showWrite;
@@ -198,7 +198,7 @@ CON1.concat(CON2, CON3, CON4).forEach(function (x) { if (x.c !== 'ㅇ') WG.push(
 WG.push(['Chữ có patchim: 만 국 벌 출 렌 뽑 병 원', ['만', '국', '벌', '출', '렌', '뽑', '병', '원']], ['Patchim kép: 읽 젊 많 앉 닭 값', ['읽', '젊', '많', '앉', '닭', '값']]);
 function showWrite() {
   var h = '<div class="card"><button class="btn ghost" id="bk">← Quay lại</button><h2>✍️ Luyện viết tay Hangeul</h2><p class="small muted">Như phiếu luyện viết trên lớp: mỗi chữ <b>tô theo chữ mờ</b> rồi <b>tự viết lại không nhìn mẫu</b>, hệ thống chấm độ giống. Viết đúng thứ tự: <b>trái → phải, trên → dưới</b>. Viết bằng ngón tay hoặc bút cảm ứng.</p><div class="hgg">';
-  WG.forEach(function (g, k) { var r = (S.data.hgw || {})[k]; h += '<button class="hgl' + (r && r >= 80 ? ' done' : '') + '" data-w="' + k + '"><b class="small">' + esc(g[0]) + '</b><span class="ko" style="font-size:18px">' + g[1].slice(0, 8).join(' ') + '</span><span class="small">' + (r ? '✅ ' + r + '%' : '▶ Viết') + '</span></button>'; });
+  WG.forEach(function (g, k) { var r = (S.data.hgw || {})[k]; h += '<button class="hgl' + (r && r >= 70 ? ' done' : '') + '" data-w="' + k + '"><b class="small">' + esc(g[0]) + '</b><span class="ko" style="font-size:18px">' + g[1].slice(0, 8).join(' ') + '</span><span class="small">' + (r ? '✅ ' + r + '%' : '▶ Viết') + '</span></button>'; });
   app.innerHTML = h + '</div></div>'; window.scrollTo(0, 0); $('#bk').onclick = renderHome;
   $$('[data-w]').forEach(function (b) { b.onclick = function () { var k = +b.dataset.w, g = WG[k];
     SES = { u: null, hg: { id: 'W' + k, t: 'Luyện viết: ' + g[0], it: [] }, hk: -1, hw: k, title: '✍️ Luyện viết · ' + g[0], ws: [], steps: [{ k: 'hwg', n: 'Tô theo mẫu → tự viết lại' }], si: 0, scores: {}, wrong: [], first: {}, t0: Date.now() };

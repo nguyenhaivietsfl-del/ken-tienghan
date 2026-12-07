@@ -642,6 +642,7 @@ function finish() {
     '<p class="muted">' + esc(SES.u ? uTitle(SES.u) : SES.title) + ' · ' + mins + ' phút</p>' +
     (SES.wrong.length ? '<div class="note" style="text-align:left"><b>Từ cần chú ý:</b><br><span class="ko">' + SES.wrong.slice(0, 15).map(esc).join('<br>') + '</span></div>' : '') +
     '<div class="row" style="margin-top:12px">' + (SES.u ? '<button class="btn ghost" id="again" style="flex:1">Học lại ngày này</button>' : '') + (SES.hg ? '<button class="btn ghost" id="hagain" style="flex:1">Học lại bài này</button>' + (SES.hk >= 0 && SES.hk < HG_LES.length - 1 ? '<button class="btn pri" id="hnext" style="flex:1">Bài tiếp theo ›</button>' : '') : '') + (nx ? '<button class="btn pri" id="nxu" style="flex:1">Ngày tiếp theo ›</button>' : '') + '</div><button class="btn big" id="home" style="margin-top:8px">Về trang chính</button></div>';
+  if (window.KEN_PASS) KEN_PASS.mount({ app: 'tienghan', key: SES.u ? uTitle(SES.u) : SES.title, title: SES.u ? uTitle(SES.u) : SES.title, pct: sc, st: student });
   var u0 = SES.u, hk0 = SES.hg ? SES.hk : -1, isW = SES.hw != null; SES = null;
   if ($('#hagain')) $('#hagain').onclick = function () { if (hk0 >= 0) startHangul(hk0); else showWrite(); };
   if ($('#hnext')) $('#hnext').onclick = function () { startHangul(hk0 + 1); };
@@ -689,6 +690,7 @@ window.KEN_GUARD = {
 };
 </script>
 <script src="shared/ken-guard.js"></script>
+<script src="shared/ken-pass.js?v=1"></script>
 <script>window.KEN_ACCT = { app: 'korean', student: 'khn_student', keys: ['khn_'], skip: [] };</script>
 <script src="shared/ken-account.js"></script>
 </body>
